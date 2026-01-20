@@ -7,6 +7,40 @@
 ### 秘密情報の扱い
 - **Datadog APIキーやSSH秘密鍵（`.pem` 等）は絶対にGitへコミットしない**（`.gitignore` 済み）
 
+### お客さん向け案内（Phase A → Phase B 手順）
+以下のように APM 計装ができましたので、参考にしていただけますと幸いです。  
+基本的な考え方としては、`ExecStart=` の冒頭に **`ddtrace-run`** を挿入するイメージとなります。
+
+#### 手順
+1. **venv 上に ddtrace を導入するために、EC2 上で以下を実行する**
+
+```bash
+/makepla/env/bin/pip install -U ddtrace
+/makepla/env/bin/ddtrace-run --version
+```
+
+2. **`ExecStart` を差し替える**
+   - 前: `ExecStart=/makepla/env/bin/gunicorn ...`
+   - 後: `ExecStart=/makepla/env/bin/ddtrace-run /makepla/env/bin/gunicorn ...`
+
+3. **UST タグを systemd `Environment` で渡す（`ExecStart` の前に定義）**
+
+```ini
+Environment="DD_SERVICE=..."
+Environment="DD_ENV=..."
+Environment="DD_VERSION=..."
+```
+
+4. **systemd を再読み込みして `gunicorn` を再起動する**
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart gunicorn.service
+```
+
+#### うまく見えない場合（任意チェック）
+- Datadog Agent が同一ホストで動いていて、APM が有効（例: `curl -sS http://127.0.0.1:8126/info` が返る）かを確認してください。
+
 ### 重要な注意（socket activation と `--bind` の罠）
 systemd socket activation を使う場合、gunicorn は内部で `LISTEN_FDS` を読み取り **fd 3..** を自動で使います。
 
