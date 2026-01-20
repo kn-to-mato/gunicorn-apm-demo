@@ -1,0 +1,33 @@
+[Unit]
+Description=gunicorn daemon
+Requires=gunicorn.socket
+After=network.target
+
+[Service]
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/makepla/www/makepla_storedev
+Sockets=gunicorn.socket
+
+Environment="DD_SERVICE=makepla_storedev"
+Environment="DD_ENV=dev"
+Environment="DD_VERSION=0.0.1"
+
+# NOTE: systemd socket activation を使う場合は --bind を付けない
+# （LISTEN_FDS由来のfdと重複して Bad file descriptor になるのを避ける）
+ExecStart=/makepla/env/bin/gunicorn \
+          --access-logfile /makepla/log/gunicorn.log \
+          --error-logfile /makepla/log/gunicorn.log \
+          --limit-request-line 0 \
+          --max-requests 500 \
+          --max-requests-jitter 200 \
+          --workers=2 \
+          makepla_storedev.wsgi:application -t 600
+
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+
+

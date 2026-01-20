@@ -1,0 +1,13 @@
+[Unit]
+Description=gunicorn socket
+
+[Socket]
+ListenStream=/makepla/www/makepla_storedev/gunicorn.sock
+SocketUser=ec2-user
+SocketGroup=ec2-user
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target
+
+
